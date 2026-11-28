@@ -8,7 +8,7 @@ export async function request(method,extra={},options={}){
  if(!endpoint || !/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(endpoint))throw Error('Google 筆記連線尚在設定，請使用原版入口。');
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),30000);
  try{
-  const r=await fetch(endpoint,{method:'POST',credentials:'omit',redirect:'follow',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({method,...extra}),signal:controller.signal});
+  const r=await fetch(endpoint,{method:'POST',credentials:'omit',cache:'no-store',redirect:'follow',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({method,...extra}),signal:controller.signal});
   if(!r.ok)throw Error('Google 暫時無法連線，請稍後手動重試。');
   let data;try{data=await r.json();}catch{throw Error('Google 回應格式不正確，尚未取得資料；請稍後重試。');}
   if(!data?.ok){if(data?.error==='UNAUTHORIZED'&&!options.keepSession)clearCredential();throw Error(messages[data?.error]||'未取得資料，請稍後重試。');}
