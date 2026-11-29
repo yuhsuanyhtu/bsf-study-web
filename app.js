@@ -46,8 +46,9 @@ async function prepareSignIn(){
  if(!config.googleClientId||!window.google)return;
  const start=epoch;retry.hidden=true;$('#googleSignIn').replaceChildren();$('#loginHelp').textContent='正在準備 Google 登入…';
  try{
-  const challenge=await request('challenge');if(start!==epoch)return;
+  const challenge=await request('challenge');if(start!==epoch)return;let submitted=false;
   google.accounts.id.initialize({client_id:config.googleClientId,nonce:challenge.nonce,auto_select:false,callback:async({credential})=>{
+   if(submitted||start!==epoch)return;submitted=true;
    const attempt=epoch;$('#loginHelp').textContent='正在驗證登入並取得私人課程…';
    try{
     const session=await request('signIn',{credential});if(attempt!==epoch)return;
