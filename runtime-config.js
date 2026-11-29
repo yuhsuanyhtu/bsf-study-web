@@ -1,1 +1,1 @@
-window.BSF_CONFIG={"googleClientId":"545594914165-jdf8m1co7e887jnutcbfalre1t9cbm2k.apps.googleusercontent.com","bridgeUrl":"https://script.google.com/macros/s/AKfycbxxNfEdwWEozObjU-xQFvFjEwIdGkCIoU3Wyq_AVr_kuSEokgwXzZFE1C2vNZ-BL1wJsw/exec"};
+window.BSF_CONFIG={"googleClientId":"545594914165-jdf8m1co7e887jnutcbfalre1t9cbm2k.apps.googleusercontent.com","bridgeUrl":"https://script.google.com/macros/s/AKfycbxxNfEdwWEozObjU-xQFvFjEwIdGkCIoU3Wyq_AVr_kuSEokgwXzZFE1C2vNZ-BL1wJsw/exec","notesEnabled":true};
