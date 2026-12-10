@@ -1,5 +1,5 @@
-import {api,request,setCredential,clearCredential,signOut,setSessionRestorer,restoreSession,credentialExpiry,setAuthFailureHandler} from './transport.js';
-import {indexedDeviceStore,createDeviceManager} from './device-auth.js';
+import {api,request,setCredential,clearCredential,signOut,setSessionRestorer,restoreSession,credentialExpiry,setAuthFailureHandler} from './transport.js?v=aa8f9b8269a9';
+import {indexedDeviceStore,createDeviceManager} from './device-auth.js?v=5461e1ed7f20';
 const $=s=>document.querySelector(s),config=window.BSF_CONFIG||{};
 if(config.notesEnabled)$('#welcomeDescription').textContent='中英文一起讀，逐題寫下領受。按「儲存答案」才會存入 Google；尚未保存的草稿留在這台裝置。';
 let preview=false,lesson,courses=[],features={},epoch=0,expiryTimer,changing=false,signInAttempt=0,googleLoading,restoreReading=false;
@@ -50,13 +50,14 @@ async function openStudy(id=lesson?.id){
   const needsShell=!$('#studyView').children.length;
   const [r,html]=await Promise.all([
    preview?null:api(features.openStudy===true?'openStudy':'openCourse',id),
-   needsShell?fetch('study-shell.html').then(response=>{if(!response.ok)throw Error('課程介面未載入');return response.text();}):null
+   needsShell?fetch('study-shell.html?v=1a1593c2d146').then(response=>{if(!response.ok)throw Error('課程介面未載入');return response.text();}):null
   ]);
   if(start!==epoch)return;
   if(!preview){next=r.lessonData;if(next?.id!==id)throw Error('課程資料不符，請重試');}
   if(needsShell){
-   $('#studyView').innerHTML='<div class="study-back"><button id="backCourses">回到我的課程</button></div>'+html;
-   $('#studyEngine')?.remove();const script=document.createElement('script');script.id='studyEngine';script.src='study-core.js';await new Promise((resolve,reject)=>{script.onload=resolve;script.onerror=reject;document.body.append(script);});if(start!==epoch){window.BSFStudy?.close();return;}
+   $('#studyView').innerHTML=html;
+   const back=document.createElement('button');back.id='backCourses';back.className='btn study-back';back.textContent='我的課程';back.setAttribute('aria-label','回到我的課程');$('#courseSelect').before(back);
+   $('#studyEngine')?.remove();const script=document.createElement('script');script.id='studyEngine';script.src='study-core.js?v=902a9836812e';await new Promise((resolve,reject)=>{script.onload=resolve;script.onerror=reject;document.body.append(script);});if(start!==epoch){window.BSFStudy?.close();return;}
    $('#backCourses').onclick=()=>showCourses();
   }
   $('#portal').hidden=true;$('#studyView').hidden=false;

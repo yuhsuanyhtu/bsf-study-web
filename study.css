@@ -42,3 +42,25 @@ dialog .dialogactions{position:sticky;bottom:-25px;padding:10px 0;background:whi
  #toast{bottom:max(12px,env(safe-area-inset-bottom));font-size:14px;padding:8px 12px}
 }
 @media print{.study-tools,.resource,#dayTop{display:none!important}}
+
+/* Keep the first phone screen focused on the current day's study. */
+.coursepicker{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.coursepicker label,.coursepicker>.small{flex-basis:100%}
+.coursepicker select{flex:1;min-width:0;width:auto}
+.coursepicker>.study-back{margin:0;max-width:none;min-height:44px;padding:8px 12px;white-space:nowrap}
+.lesson-overview>summary{min-height:44px;padding:8px 0;cursor:pointer}.day-short{display:none}
+@media(max-width:900px){
+ .coursepicker{padding:0;border:0;background:transparent;margin:0 0 8px}
+ .coursepicker select{border:1px solid #bdcec3;border-radius:8px;background:white}
+ .lesson-overview{border:1px solid var(--line);border-radius:10px;background:white;margin:0 0 8px;overflow:hidden}
+ .lesson-overview>summary{display:list-item;min-height:44px;padding:8px 12px;cursor:pointer;font-size:16px}
+ .lesson-overview .hero{border-radius:0}
+ .lesson-overview .progressbox{margin:0;border:0;border-radius:0}
+ .layout{margin-top:8px;gap:10px}
+ .days{grid-template-columns:repeat(6,minmax(44px,1fr));gap:4px}
+ .daybtn{padding:8px 2px;min-width:44px}
+ .day-label{display:none}.day-short{display:inline}
+ .daybtn .tick{position:absolute;right:2px;top:0;padding:0;font-size:0}
+ .daybtn.day-done .tick:before{content:'\2713';font-size:11px}
+ .savehelp-routine{display:none}
+}
