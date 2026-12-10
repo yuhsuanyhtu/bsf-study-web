@@ -72,4 +72,5 @@ dialog .dialogactions{position:sticky;bottom:-25px;padding:10px 0;background:whi
 .daybtn[aria-current=true]{border-color:#175b97;box-shadow:inset 0 0 0 2px #175b97}
 .day-state{display:block;font-size:13px;font-weight:650;line-height:1.4;margin-top:2px}
 .day-state:empty{display:none}
+.question-state{font-size:13px;color:var(--muted);white-space:nowrap}.question-state.answered{color:#205b39}
 @media(max-width:900px){.daybtn{padding:5px 2px}.day-state{font-size:12px}}
