@@ -253,6 +253,7 @@ globalEvent(document,'toggle',e=>{const panel=e.target;if(!(panel instanceof HTM
 globalEvent(document,'click',e=>{if(e.target.closest('.notes-retry'))retryNotes(e.target.closest('.notes-panel'));if(e.target.closest('.notes-close')){const panel=e.target.closest('.notes-panel');panel.open=false;panel.querySelector('summary').focus();}});
 globalEvent(document,'click',e=>{const button=e.target.closest('[data-notes-step]');if(button){const excerpt=button.closest('.notes-excerpt');scrollNotesPair(excerpt,notesPairIndex(excerpt)+Number(button.dataset.notesStep));}});
 globalEvent(document,'scroll',e=>{if(e.target.classList?.contains('notes-body'))e.target.querySelectorAll('.notes-excerpt[open]').forEach(updateNotesPairNav);},true);
+globalEvent(window,'resize',()=>document.querySelectorAll('.notes-panel[open] .notes-excerpt[open]').forEach(updateNotesPairNav));
 globalEvent(document,'toggle',e=>{if(e.target.classList?.contains('notes-excerpt')&&e.target.open)updateNotesPairNav(e.target);},true);
 
 // Default the overview to compact on phones without changing answer or draft state.
