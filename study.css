@@ -64,3 +64,12 @@ dialog .dialogactions{position:sticky;bottom:-25px;padding:10px 0;background:whi
  .daybtn.day-done .tick:before{content:'\2713';font-size:11px}
  .savehelp-routine{display:none}
 }
+
+/* Study progress and the currently viewed day are independent cues. */
+.daybtn[data-progress=open],.daybtn[data-progress=unknown]{background:#fff;color:#48594f;border-color:#cbd6cf}
+.daybtn[data-progress=progress]{background:#fff4d5;color:#69470b;border-color:#d4af58}
+.daybtn[data-progress=done]{background:#e4f3e8;color:#205b39;border-color:#6a9e7e}
+.daybtn[aria-current=true]{border-color:#175b97;box-shadow:inset 0 0 0 2px #175b97}
+.day-state{display:block;font-size:13px;font-weight:650;line-height:1.4;margin-top:2px}
+.day-state:empty{display:none}
+@media(max-width:900px){.daybtn{padding:5px 2px}.day-state{font-size:12px}}
