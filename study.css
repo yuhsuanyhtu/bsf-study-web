@@ -74,3 +74,6 @@ dialog .dialogactions{position:sticky;bottom:-25px;padding:10px 0;background:whi
 .day-state:empty{display:none}
 .question-state{font-size:13px;color:var(--muted);white-space:nowrap}.question-state.answered{color:#205b39}
 @media(max-width:900px){.daybtn{padding:5px 2px}.day-state{font-size:12px}}
+
+/* Source kinds remain readable before opening a private file. */
+.notes-links{display:flex;flex-wrap:wrap;gap:6px 16px}.notes-links a,.notes-original{display:inline-block;min-height:44px;padding:8px 0}.reference-audio{margin-top:12px;border-top:1px solid var(--line);padding-top:6px}.reference-audio>summary{cursor:pointer;min-height:44px;padding:10px 0;font-size:14px;color:var(--muted)}.reference-unavailable{font-size:15px;line-height:1.7}

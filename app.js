@@ -57,7 +57,7 @@ async function openStudy(id=lesson?.id){
   if(needsShell){
    $('#studyView').innerHTML=html;
    const back=document.createElement('button');back.id='backCourses';back.className='btn study-back';back.textContent='我的課程';back.setAttribute('aria-label','回到我的課程');$('#courseSelect').before(back);
-   $('#studyEngine')?.remove();const script=document.createElement('script');script.id='studyEngine';script.src='study-core.js?v=505586559865';await new Promise((resolve,reject)=>{script.onload=resolve;script.onerror=reject;document.body.append(script);});if(start!==epoch){window.BSFStudy?.close();return;}
+   $('#studyEngine')?.remove();const script=document.createElement('script');script.id='studyEngine';script.src='study-core.js?v=2a29fca69d75';await new Promise((resolve,reject)=>{script.onload=resolve;script.onerror=reject;document.body.append(script);});if(start!==epoch){window.BSFStudy?.close();return;}
    $('#backCourses').onclick=()=>showCourses();
   }
   $('#portal').hidden=true;$('#studyView').hidden=false;

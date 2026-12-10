@@ -30,9 +30,22 @@ async function retryScripture(panel){
 }
 
 function notesItem(questionId){const data=LESSON.notesReferences;if(data?.version!==1)return null;return questionId==='__intro'?data.intro:data.questions?.[questionId];}
-function notesPanel(questionId){return '<details class="notes-panel" data-notes-question="'+esc(questionId)+'"><summary><span>Notes 參考 <small>經文釋義</small></span><span class="notes-action"><span class="notes-open-label">展開參考</span><span class="notes-close-label">收合</span></span></summary><div class="notes-body" aria-live="polite"></div></details>';}
+function notesPanel(questionId){const lecture=notesItem(questionId)?.kind==='lecture';return '<details class="notes-panel" data-notes-question="'+esc(questionId)+'"><summary><span>'+(lecture?'Lecture 講課參考':'Notes 文字參考')+' <small>'+(lecture?'上一課講課':'經文釋義')+'</small></span><span class="notes-action"><span class="notes-open-label">展開參考</span><span class="notes-close-label">收合</span></span></summary><div class="notes-body" aria-live="polite"></div></details>';}
 function safeDriveURL(url){return typeof url==='string'&&/^https:\/\/drive\.google\.com\/file\/d\/[\w-]+\/view(?:[?#].*)?$/.test(url)?url:'';}
-function notesSources(){return '<div class="notes-links">'+(LESSON.resources||[]).filter(r=>r.kind==='原始教材'&&safeDriveURL(r.url)).map(r=>'<a href="'+esc(r.url)+'" target="_blank" rel="noopener noreferrer">'+esc(r.label)+'</a>').join(' · ')+'</div>';}
+function sourceLabel(resource,lesson){
+ const names={'原始教材':['文字','原講義 PDF'],'講課':['音檔','講課'],'經文釋義音檔':['音檔','經文釋義'],'研經題音檔':['音檔','研經題']},type=names[resource.kind];
+ const lang=resource.lang==='中文'?'中文':resource.lang==='English'?'English':'語言未標示';
+ const course=Number.isInteger(lesson)&&lesson>=0&&lesson<=30?'L'+String(lesson).padStart(2,'0'):'課次未標示';
+ return (type?type[0]:'來源')+'・'+lang+'・'+course+'・'+(type?type[1]:resource.label||'類型未標示');
+}
+function sourceLinks(resources,lesson){
+ return [...resources].filter(r=>safeDriveURL(r.url)).sort((a,b)=>(a.kind==='原始教材'?0:1)-(b.kind==='原始教材'?0:1)).map(r=>'<a href="'+esc(r.url)+'" target="_blank" rel="noopener noreferrer">'+esc(sourceLabel(r,lesson))+'</a>').join('');
+}
+function notesSources(){return '<div class="notes-links">'+sourceLinks((LESSON.resources||[]).filter(r=>r.kind==='原始教材'),LESSON.number)+'</div>';}
+function referenceAudio(resources,lesson){
+ const rs=resources.filter(r=>['講課','經文釋義音檔','研經題音檔'].includes(r.kind)&&safeDriveURL(r.url));
+ return rs.length?'<details class="reference-audio"><summary>音檔連結（另開）</summary><div class="notes-links">'+sourceLinks(rs,lesson)+'</div></details>':'<p class="small">目前沒有可用的對應音檔連結。</p>';
+}
 function notesProblem(questionId){
  const data=LESSON.notesReferences,item=notesItem(questionId);
  if(!data)return 'NOTES_MISSING';
@@ -51,17 +64,22 @@ function notesHTML(questionId,afterRetry=false){
  const item=notesItem(questionId),data=LESSON.notesReferences;
  const problem=notesProblem(questionId);if(problem)return notesFailure(problem,afterRetry);
  const sections=item.sectionIds.map(id=>data.sections?.[id]);
- let html='<p class="notes-context">'+esc(item.basis)+'</p>';
+ let html='<p class="notes-context">'+esc(item.kind==='lecture'?'這題回顧上一課 Lecture 講課。':item.basis)+'</p>';
  if(item.kind==='lecture'){
-  const resources=(item.resources||[]).filter(r=>safeDriveURL(r.url));
-  html+='<p class="small">上一課 L'+esc(item.sourceLesson)+' · 講課</p>'+(resources.length?resources.map(r=>'<a class="btn" href="'+esc(r.url)+'" target="_blank" rel="noopener noreferrer">'+esc(r.label)+'</a>').join(' '):'<p>目前沒有可用講課音檔，請回顧你的講課筆記。</p>');
+  html+='<p class="reference-unavailable">L'+esc(item.sourceLesson)+' 講課文字稿尚未接入此頁。可先回聽下方原音檔；Notes 經文釋義是另一份教材。</p>'+referenceAudio(item.resources||[],item.sourceLesson);
  }else if(!sections.length)html+=notesSources();
  for(const [i,s]of sections.entries()){
   html+='<details class="notes-excerpt" '+(i===0?'open':'')+'><summary><span class="notes-lesson">'+(s.sourceLesson===LESSON.number?'本課':'來源課次')+' L'+esc(s.sourceLesson)+'</span> '+esc(s.zh.title)+'<small lang="en">'+esc(s.en.title)+'</small></summary><div class="notes-parallel '+(stacked?'stacked':'')+'">';
-  for(const lang of ['zh','en']){const a=s[lang];html+='<section lang="'+(lang==='zh'?'zh-Hant':'en')+'"><h4>'+(lang==='zh'?'中文原文':'English original')+'</h4>'+a.paragraphs.map(p=>'<p>'+esc(p.text)+'</p><div class="notes-location">PDF '+esc(p.pdfPage)+' · 印刷頁 '+esc(p.printedPage)+' · 段落 '+esc(p.paragraph)+'</div>').join('')+'<a class="notes-original" href="'+esc(a.sourceUrl)+'" target="_blank" rel="noopener noreferrer">'+(lang==='zh'?'開啟中文原講義':'Open English PDF')+'</a></section>';}
+  for(const lang of ['zh','en']){const a=s[lang];html+='<section lang="'+(lang==='zh'?'zh-Hant':'en')+'"><h4>'+(lang==='zh'?'中文原文':'English original')+'</h4>'+a.paragraphs.map(p=>'<p>'+esc(p.text)+'</p><div class="notes-location">PDF '+esc(p.pdfPage)+' · 印刷頁 '+esc(p.printedPage)+' · 段落 '+esc(p.paragraph)+'</div>').join('')+'<a class="notes-original" href="'+esc(a.sourceUrl)+'" target="_blank" rel="noopener noreferrer">'+esc(sourceLabel({kind:'原始教材',lang:lang==='zh'?'中文':'English'},s.sourceLesson))+'</a></section>';}
   html+='</div></details>';
  }
- if(sections.length)html+='<p class="small">原文節錄；完整上下文、表格與註腳請見原講義。各語言頁碼依原檔標示。</p>';
+ if(sections.length){
+  html+='<p class="small">原文節錄；完整上下文、表格與註腳請見原講義。各語言頁碼依原檔標示。</p>';
+  for(const sourceLesson of new Set(sections.map(s=>s.sourceLesson))){
+   const rs=sourceLesson===LESSON.number?LESSON.resources:sourceLesson===Math.max(0,LESSON.number-1)?LESSON.previousResources:[];
+   html+=referenceAudio((rs||[]).filter(r=>r.kind==='經文釋義音檔'),sourceLesson);
+  }
+ }
  return html+'<button type="button" class="btn notes-close">收合參考</button>';
 }
 let notesRefresh=null;
@@ -172,8 +190,8 @@ $('#backup').onclick=backup;$('#restore').onclick=()=>$('#importFile').click();$
 globalEvent(window,'beforeunload',e=>{if(IS_CLOUD&&Object.keys(pending).length){e.preventDefault();e.returnValue='';}});
 $('#reloadCloud').onclick=()=>refreshCloud();
 function loadCourseLocal(c){LESSON=c;KEY='bsf-study:'+c.id;allQ=c.days.flatMap(d=>d.questions);ids=new Set(allQ.flatMap(q=>q.parts.map(p=>p.id)));dirty=new Set();state={day:1,answers:{},completed:{},notes:{},updated:''};base={};pending={};baseVersions={};scopeTimes={};scopeErrors={};conflicts={};reviewMode=false;ready=!IS_CLOUD;verifiedWrites=false;storageOK=true;if(READ_ONLY)return;try{const raw=localStorage.getItem(KEY);if(raw){const saved=JSON.parse(raw);if(LESSON.days.some(d=>d.id===+saved.day))state.day=+saved.day;const allowed=new Set([...ids].map(id=>'a:'+id).concat(allQ.map(q=>'c:'+q.id),c.days.map(d=>'n:'+d.id)));if(saved.format==='bsf-draft-v2'){for(const k of Object.keys(saved._pending||{}))if(allowed.has(k)&&((k.startsWith('c:')&&typeof saved._pending[k]==='boolean')||(!k.startsWith('c:')&&typeof saved._pending[k]==='string'&&saved._pending[k].length<=30000))){pending[k]=saved._pending[k];base[k]=valueAt(saved._base||{},k);baseVersions[k]=saved._versions?.[k]||'';setEntry(k,pending[k]);}}else if(validState(saved)){state=normalize(saved);for(const k of Object.keys(saved._pending||{}))if(allowed.has(k)){pending[k]=saved._pending[k];base[k]=valueAt(saved._base||{},k);}const values=entries();for(const k in values)if(!Object.prototype.hasOwnProperty.call(base,k)&&!Object.prototype.hasOwnProperty.call(pending,k)&&values[k])pending[k]=values[k];}}}catch(e){storageOK=false;status('草稿無法讀取，請保留瀏覽器並匯入備份',true);}}
-function renderCourseHeader(){$('#heroTitle').textContent=LESSON.title;$('#heroTopic').textContent=LESSON.topic+' / '+LESSON.topicEn;$('#heroPassage').textContent=zhRef(LESSON.passage)+' · '+LESSON.passage;$('#heroMeeting').textContent=LESSON.meeting?'小組討論 '+LESSON.meeting.replaceAll('-','/'):'討論日期待確認';$('#courseSelect').innerHTML=COURSE_META.map(c=>'<option value="'+c.id+'" '+(c.available===false?'disabled':'')+' '+(c.id===LESSON.id?'selected':'')+'>L'+String(c.number).padStart(2,'0')+' · '+esc(c.topic)+' · '+(c.meeting||'日期待確認')+'</option>').join('');$('#resources').innerHTML=(LESSON.resources||[]).map(r=>'<a href="'+esc(r.url)+'" target="_blank" rel="noopener">'+esc(r.label)+'</a>').join('')+(LESSON.folderUrl?'<a href="'+esc(LESSON.folderUrl)+'" target="_blank" rel="noopener">開啟本課 Drive 資料夾</a>':'');document.title='同行｜'+LESSON.title;}
-function reviewResources(d){if(d.id!==1)return '<div class="referencebar small">今天未另列經文出處，請對照原始教材研讀。</div>';const rs=(LESSON.previousResources||[]).filter(r=>r.kind==='講課'||r.kind==='原始教材');const label=LESSON.number===0?'本課導論教材':'上一課 L'+String(LESSON.number-1).padStart(2,'0')+' · 經文釋義與講課';return '<div class="referencebar"><h3>'+label+'</h3><p class="small">點選開啟 Google Drive 原教材或音檔播放器。</p>'+rs.map(r=>'<a class="btn read" style="margin:4px" href="'+esc(r.url)+'" target="_blank" rel="noopener">'+esc(r.label)+'</a>').join('')+'</div>';}
+function renderCourseHeader(){$('#heroTitle').textContent=LESSON.title;$('#heroTopic').textContent=LESSON.topic+' / '+LESSON.topicEn;$('#heroPassage').textContent=zhRef(LESSON.passage)+' · '+LESSON.passage;$('#heroMeeting').textContent=LESSON.meeting?'小組討論 '+LESSON.meeting.replaceAll('-','/'):'討論日期待確認';$('#courseSelect').innerHTML=COURSE_META.map(c=>'<option value="'+c.id+'" '+(c.available===false?'disabled':'')+' '+(c.id===LESSON.id?'selected':'')+'>L'+String(c.number).padStart(2,'0')+' · '+esc(c.topic)+' · '+(c.meeting||'日期待確認')+'</option>').join('');$('#resources').innerHTML=sourceLinks(LESSON.resources||[],LESSON.number)+(LESSON.folderUrl?'<a href="'+esc(LESSON.folderUrl)+'" target="_blank" rel="noopener">資料夾・本課 Google Drive</a>':'');document.title='同行｜'+LESSON.title;}
+function reviewResources(d){if(d.id!==1)return '<div class="referencebar small">今天未另列經文出處，請對照原始教材研讀。</div>';const rs=(LESSON.previousResources||[]).filter(r=>r.kind==='講課'||r.kind==='原始教材');const label=LESSON.number===0?'本課導論教材':'上一課 L'+String(LESSON.number-1).padStart(2,'0')+' · 經文釋義與講課';return '<div class="referencebar"><h3>'+label+'</h3><p class="small">先讀文字講義；音檔可另外開啟回聽。</p><div class="notes-links">'+sourceLinks(rs,Math.max(0,LESSON.number-1))+'</div>'+'</div>';}
 async function selectCourse(id){if(saving||loading)return;localSave();if(!IS_CLOUD){loadCourseLocal(LOCAL_COURSES[id]);render();return;}loading=true;updateSaveUI();status('正在開啟課程與雲端答案…');try{const r=await rpc('getStudyState',id);if(!r||!r.ok||!r.lessonData)throw Error('課程載入失敗');loadCourseLocal(r.lessonData);if(r.lessonData){LESSON=r.lessonData;allQ=LESSON.days.flatMap(d=>d.questions);ids=new Set(allQ.flatMap(q=>q.parts.map(p=>p.id)));}mergeRemote(r.values||{},r.versions||{});ready=true;cloudUrl=r.sheetUrl||'';localSave();render();globalStatus();window.scrollTo({top:0,behavior:'smooth'});}catch(e){status('課程暫時無法開啟，原答案保留，請重試',true);$('#courseSelect').value=LESSON.id;}finally{loading=false;updateSaveUI();}}
 $('#courseSelect').onchange=e=>selectCourse(e.target.value);
 async function init(initialStudyState){loadCourseLocal(LESSON);if(READ_ONLY){$('#modeBadge').textContent='私人課程 · 唯讀';for(const id of ['localWarning','reloadCloud','backup','restore'])$('#'+id).hidden=true;render();status('已從私人 Google Drive 讀取；此版未開放筆記保存');return;}for(const id of ['backup','restore'])$('#'+id).hidden=false;$('#modeBadge').textContent=IS_CLOUD?'Google 筆記':'本機開發預覽';$('#localWarning').hidden=!!IS_CLOUD;$('#reloadCloud').hidden=!IS_CLOUD;render();if(IS_CLOUD)await refreshCloud(initialStudyState);else status(storageOK?'已準備好 · 保存在此瀏覽器':'無法使用本機保存，請先備份',!storageOK);}
