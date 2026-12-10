@@ -141,7 +141,10 @@ async function restoreOrSignIn(){
 }
 document.addEventListener('focusin',e=>{if(lesson&&e.target.matches?.('textarea[data-answer],textarea[data-note]')){try{localStorage.setItem('bsf-last-position',JSON.stringify({lesson:lesson.id,id:e.target.id}));}catch{}}});
 window.addEventListener('storage',e=>{if(e.key==='bsf-device-signout'){pauseAutomatic('signed-out');signInAttempt++;setSessionRestorer(null);devices.cancel();reset();restoreReading=false;prepareSignIn();}});
-window.addEventListener('online',()=>{if(courses.length)restoreSession().then(scheduleRenewal).catch(handleRestoreError);});
+window.addEventListener('online',()=>{
+ if(pauseReason()==='signed-out'){restoreOrSignIn();return;}
+ if(courses.length)restoreSession().then(scheduleRenewal).catch(handleRestoreError);
+});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&courses.length)restoreSession().then(scheduleRenewal).catch(handleRestoreError);});
 setAuthFailureHandler(handleRestoreError);
 if(config.googleClientId)restoreOrSignIn();
