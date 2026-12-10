@@ -77,3 +77,23 @@ dialog .dialogactions{position:sticky;bottom:-25px;padding:10px 0;background:whi
 
 /* Source kinds remain readable before opening a private file. */
 .notes-links{display:flex;flex-wrap:wrap;gap:6px 16px}.notes-links a,.notes-original{display:inline-block;min-height:44px;padding:8px 0}.reference-audio{margin-top:12px;border-top:1px solid var(--line);padding-top:6px}.reference-audio>summary{cursor:pointer;min-height:44px;padding:10px 0;font-size:14px;color:var(--muted)}.reference-unavailable{font-size:15px;line-height:1.7}
+/* Keep corresponding Notes paragraphs together in either reading layout. */
+.notes-parallel.notes-aligned{display:block;padding:0;font-size:15px}
+.bigfont .notes-parallel.notes-aligned{font-size:20px}
+.notes-pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px 14px;padding:12px;border-top:1px solid var(--line,#dce6e1);scroll-margin-top:56px;overflow-wrap:anywhere}
+.notes-pair:nth-child(even){background:#f5f8f6}
+.notes-pair-label{grid-column:1/-1;margin:0;color:#526961;font-size:12px;font-weight:600}
+.notes-pair .notes-language{min-width:0}
+.notes-pair .notes-language h4{margin:0 0 6px;font-size:13px;color:#526961}
+.notes-pair .notes-language p{margin:0 0 6px}
+.notes-pair .notes-location{margin:0 0 12px}
+.notes-parallel.stacked .notes-pair{grid-template-columns:minmax(0,1fr)}
+.notes-pair-nav{position:sticky;top:0;z-index:2;display:flex;gap:4px;justify-content:space-between;padding:6px;background:#fff;border-bottom:1px solid #dce6e1;box-shadow:0 2px 4px #143b3110}
+.notes-pair-nav .btn{min-width:0;min-height:44px;padding:6px 8px;font-size:13px;white-space:normal}
+.notes-pair-nav .notes-pair-position{flex:1;color:#526961}
+.notes-originals{padding:12px}
+.notes-unmatched,.notes-alignment-pending{color:#526961;font-size:14px}
+.notes-alignment-pending{padding:0 12px}
+.notes-unmatched{padding:8px;background:#eef3f0;border-radius:6px}
+@media(max-width:600px){.notes-parallel.notes-aligned{font-size:16px}.bigfont .notes-parallel.notes-aligned{font-size:20px}.notes-pair{gap:6px 10px;padding:10px}.notes-pair-nav .btn{padding:6px;font-size:12px}}
+@media print{.notes-pair-nav{display:none}.notes-pair{break-inside:avoid}}
