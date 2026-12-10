@@ -13,3 +13,32 @@
 .scripture-panel>summary{scroll-margin-top:80px}
 @media(max-width:600px){.scripture-scroll{max-height:min(18rem,42vh);max-height:min(18rem,42dvh)}}
 @media print{.scripture-scroll{max-height:none;overflow:visible;scrollbar-gutter:auto}.scripture-close{display:none}}
+
+/* Compact controls keep reference and answer DOM intact. */
+.study-tools,.resource{border:1px solid var(--line);border-radius:10px;background:white;margin-top:12px;overflow:hidden}
+.study-tools>summary,.resource>summary{padding:10px 12px;min-height:44px;cursor:pointer;font-size:16px;font-weight:600}
+.study-tools .toolbar{padding:0 10px;margin:4px 0 12px}.resource #resources{padding:0 12px 10px}
+.reading.stacked .parallel{grid-template-columns:1fr}.reading.stacked .lang+.lang{border-left:0;border-top:1px solid var(--line)}
+.lang,.heroTopic,.answerfoot,.save-label{overflow-wrap:anywhere}.dayhead,#days{scroll-margin-top:12px}
+#dayTop{white-space:nowrap}dialog{max-height:calc(var(--visible-height,100dvh) - 32px);overflow:auto;overscroll-behavior:contain}
+dialog .dialogactions{position:sticky;bottom:-25px;padding:10px 0;background:white}
+@media(max-width:900px){
+ main{padding:10px max(10px,env(safe-area-inset-right)) max(32px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))}
+ .coursepicker{padding:8px 10px;margin-bottom:10px;border-radius:10px}.coursepicker label,.coursepicker>.small{display:none}.coursepicker select{font-size:16px;min-height:44px;padding:8px;margin:0}
+ .hero{padding:14px 16px;gap:8px;border-radius:12px;flex-wrap:wrap}.hero .eyebrow{display:none}.hero h1{font-size:24px;margin:0 0 4px}.hero p{font-size:16px;line-height:1.5}.hero .tag{display:block;font-size:12px;padding:2px 8px}
+ .progressbox{padding:8px 12px;margin:10px 0}.progressline{font-size:13px;flex-wrap:wrap;gap:4px}progress{margin-top:6px}.layout{margin-top:10px;gap:12px}
+ .days{gap:6px}.daybtn{font-size:16px;min-height:44px;padding:8px;text-align:center}.daybtn small{display:none}.daybtn .tick{float:none;padding:0 4px;font-size:12px}
+ .sidebar{display:grid;grid-template-columns:1fr 1fr;gap:8px}.sidebar .days{grid-column:1/-1}.study-tools,.resource{margin:0;min-width:0;align-self:start}.study-tools[open],.resource[open]{grid-column:1/-1}.study-tools .toolbar{margin:4px 0 12px}
+ .study-tools>summary,.resource>summary{font-size:15px;padding:8px 10px}.resource a{font-size:16px;min-height:44px;padding:7px 0;overflow-wrap:anywhere}
+ .btn,.toolbar .btn,.scripture-body .btn,.notes-body .btn{font-size:16px;min-height:44px;padding:8px 12px}
+ .savehelp{font-size:14px;line-height:1.6;padding:8px 10px;margin-bottom:12px}.dayhead{margin-bottom:10px}.dayhead h2{font-size:21px}.mobilehint{display:none}
+ .reading{margin-bottom:14px}.reading .referencebar{padding:8px 10px}.reading .referencebar>p{display:none}.lang{padding:12px 10px}.lang h3{font-size:17px}.langlabel{font-size:11px}.qbody,.scripture-row,.notes-parallel{font-size:16px}
+ .qhead{padding:8px 10px}.check{min-height:44px;padding:5px 0;font-size:15px}.check input{width:22px;height:22px}.answerarea{padding:12px 10px}.answerarea textarea{font-size:17px;min-height:120px}
+ .answerfoot{flex-wrap:wrap;gap:4px;font-size:12px}.savebar{padding:10px;gap:8px}.savebar .save-label{font-size:14px}
+ .notes-body{max-height:min(24rem,50dvh)}.notes-panel>summary,.scripture-panel>summary,.notes-excerpt>summary,.scripture-source>summary{min-height:44px}
+ .notes-parallel{gap:10px}.notes-context,.notes-links,.notes-original{font-size:14px}.notes-location{font-size:12px}.notes-links a,.notes-original a{display:inline-block;min-height:44px;padding:8px 0}
+ .daynav{gap:6px;flex-wrap:wrap}.daynav .btn{flex:1;padding:8px}.journaling{padding:12px}
+ dialog{padding:18px;width:calc(100% - 20px);max-width:590px}dialog h2{font-size:23px}dialog .dialogactions{bottom:-18px}dialog .secondary{display:block;width:100%;margin:8px 0;min-height:44px}dialog .dialogactions .btn{width:100%}
+ #toast{bottom:max(12px,env(safe-area-inset-bottom));font-size:14px;padding:8px 12px}
+}
+@media print{.study-tools,.resource,#dayTop{display:none!important}}

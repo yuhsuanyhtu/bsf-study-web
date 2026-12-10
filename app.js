@@ -148,3 +148,7 @@ window.addEventListener('online',()=>{
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&courses.length)restoreSession().then(scheduleRenewal).catch(handleRestoreError);});
 setAuthFailureHandler(handleRestoreError);
 if(config.googleClientId)restoreOrSignIn();
+
+// Fit dialogs above the keyboard without rebuilding inputs.
+function updateVisibleHeight(){document.documentElement.style.setProperty("--visible-height",(window.visualViewport?.height||window.innerHeight)+"px");}
+window.visualViewport?.addEventListener("resize",updateVisibleHeight);window.addEventListener("resize",updateVisibleHeight);updateVisibleHeight();
