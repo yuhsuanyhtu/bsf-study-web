@@ -1,5 +1,6 @@
 import {api,request,setCredential,clearCredential,signOut,setSessionRestorer,restoreSession,credentialExpiry,setAuthFailureHandler} from './transport.js?v=aa8f9b8269a9';
 import {indexedDeviceStore,createDeviceManager} from './device-auth.js?v=5461e1ed7f20';
+import {installInputViewport} from './input-viewport.js?v=bfb355f4af94';
 const $=s=>document.querySelector(s),config=window.BSF_CONFIG||{};
 if(config.notesEnabled)$('#welcomeDescription').textContent='中英文一起讀，逐題寫下領受。按「儲存答案」才會存入 Google；尚未保存的草稿留在這台裝置。';
 let preview=false,lesson,courses=[],features={},epoch=0,expiryTimer,changing=false,signInAttempt=0,googleLoading,restoreReading=false;
@@ -150,6 +151,4 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 setAuthFailureHandler(handleRestoreError);
 if(config.googleClientId)restoreOrSignIn();
 
-// Fit dialogs above the keyboard without rebuilding inputs.
-function updateVisibleHeight(){document.documentElement.style.setProperty("--visible-height",(window.visualViewport?.height||window.innerHeight)+"px");}
-window.visualViewport?.addEventListener("resize",updateVisibleHeight);window.addEventListener("resize",updateVisibleHeight);updateVisibleHeight();
+installInputViewport();
