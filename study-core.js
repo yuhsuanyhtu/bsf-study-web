@@ -38,13 +38,44 @@ function sourceLabel(resource,lesson){
  const course=Number.isInteger(lesson)&&lesson>=0&&lesson<=30?'L'+String(lesson).padStart(2,'0'):'課次未標示';
  return (type?type[0]:'來源')+'・'+lang+'・'+course+'・'+(type?type[1]:resource.label||'類型未標示');
 }
+function lectureButton(resource,lesson){
+ if(resource.kind!=='講課'||!safeDriveURL(resource.url)||!['中文','English'].includes(resource.lang)||!Number.isInteger(lesson)||lesson<0||lesson>30)return '';
+ const source=resource.url.match(/\/d\/([\w-]+)\//)[1];
+ return '<button type="button" class="btn lecture-entry" data-lecture-course="romans-2026-2027-'+String(lesson).padStart(2,'0')+'" data-lecture-language="'+(resource.lang==='中文'?'zh':'en')+'" data-lecture-source="'+esc(source)+'">文字＋原音・'+esc(resource.lang)+'・L'+String(lesson).padStart(2,'0')+'・講課聽讀</button>';
+}
 function sourceLinks(resources,lesson){
- return [...resources].filter(r=>safeDriveURL(r.url)).sort((a,b)=>(a.kind==='原始教材'?0:1)-(b.kind==='原始教材'?0:1)).map(r=>'<a href="'+esc(r.url)+'" target="_blank" rel="noopener noreferrer">'+esc(sourceLabel(r,lesson))+'</a>').join('');
+ return [...resources].filter(r=>safeDriveURL(r.url)).sort((a,b)=>(a.kind==='原始教材'?0:1)-(b.kind==='原始教材'?0:1)).map(r=>'<a href="'+esc(r.url)+'" target="_blank" rel="noopener noreferrer">'+esc(sourceLabel(r,lesson))+'</a>'+lectureButton(r,lesson)).join('');
 }
 function notesSources(){return '<div class="notes-links">'+sourceLinks((LESSON.resources||[]).filter(r=>r.kind==='原始教材'),LESSON.number)+'</div>';}
 function referenceAudio(resources,lesson){
  const rs=resources.filter(r=>['講課','經文釋義音檔','研經題音檔'].includes(r.kind)&&safeDriveURL(r.url));
  return rs.length?'<details class="reference-audio"><summary>音檔連結（另開）</summary><div class="notes-links">'+sourceLinks(rs,lesson)+'</div></details>':'<p class="small">目前沒有可用的對應音檔連結。</p>';
+}
+let notesAudio=null;
+function notesAudioResource(lesson,lang){
+ if(!Number.isInteger(lesson)||!['中文','English'].includes(lang))return null;
+ const resources=lesson===LESSON.number?LESSON.resources:lesson===Math.max(0,LESSON.number-1)?LESSON.previousResources:[];
+ const matches=(resources||[]).filter(r=>r.kind==='經文釋義音檔'&&r.lang===lang&&safeDriveURL(r.url));
+ return matches.length===1?matches[0]:null;
+}
+function notesAudioHTML(lessons){
+ return [...lessons].map(lesson=>'<details class="notes-audio"><summary>可選聽讀 · L'+esc(lesson)+' Notes 原音</summary><p class="small">完整經文釋義原音，可一邊聽一邊讀；尚未逐段同步。</p><div class="notes-audio-choices">'+['中文','English'].map(lang=>notesAudioResource(lesson,lang)?'<button type="button" class="btn" data-notes-audio-lesson="'+lesson+'" data-notes-audio-lang="'+lang+'">聽 '+lang+' 原音</button>':'<span class="small">'+lang+' 原音尚未提供</span>').join('')+'</div><div class="notes-links">'+sourceLinks(['中文','English'].map(lang=>notesAudioResource(lesson,lang)).filter(Boolean),lesson)+'</div><div class="notes-audio-slot"></div></details>').join('');
+}
+function stopNotesAudio(returnFocus=false){
+ if(!notesAudio)return;
+ const {slot,button}=notesAudio;notesAudio=null;slot.replaceChildren();
+ if(returnFocus&&button.isConnected)button.focus({preventScroll:true});
+}
+function openNotesAudio(button){
+ const lesson=Number(button.dataset.notesAudioLesson),lang=button.dataset.notesAudioLang,resource=notesAudioResource(lesson,lang),slot=button.closest('.notes-audio')?.querySelector('.notes-audio-slot');
+ if(!resource||!slot)return;
+ stopNotesAudio();window.BSFLectureReader?.stopPlayback();
+ notesAudio={slot,button};
+ slot.innerHTML='<div class="notes-audio-player"><div class="notes-audio-controls"><strong>L'+lesson+' · '+esc(lang)+' 原音</strong><button type="button" class="btn notes-audio-close">關閉原音</button><button type="button" class="btn notes-audio-expand" aria-expanded="false">放大播放器</button><button type="button" class="btn notes-audio-retry">重開播放器</button></div><div class="notes-audio-frame"></div><p class="small">請按播放器內的播放／暫停鍵。'+
+ '<a class="notes-audio-original" href="'+esc(resource.url)+'" target="_blank" rel="noopener noreferrer">音檔・'+esc(lang)+'・L'+lesson+'・原始經文釋義（另開）</a></p><details class="notes-audio-help"><summary>無法播放或出現 Google 登入？</summary><p>放大播放器，完成 Google 的必要 Cookie 提示。若仍無法存取，先開上方原始音檔，再回來按「重開播放器」。手機也可用原始音檔在 Google Drive 播放；這裡的文字與草稿會保留。</p></details></div>';
+ const frame=document.createElement('iframe');frame.title='L'+lesson+' '+lang+' Notes 經文釋義原音';frame.src=resource.url.replace(/\/view(?:[?#].*)?$/,'/preview');frame.referrerPolicy='no-referrer';frame.allow='encrypted-media';
+ slot.querySelector('.notes-audio-frame').append(frame);
+ slot.querySelector('.notes-audio-original').onclick=()=>stopNotesAudio();
 }
 function notesProblem(questionId){
  const data=LESSON.notesReferences,item=notesItem(questionId);
@@ -118,17 +149,15 @@ function notesHTML(questionId,afterRetry=false){
  const sections=item.sectionIds.map(id=>data.sections?.[id]);
  let html='<p class="notes-context">'+esc(item.kind==='lecture'?'這題回顧上一課 Lecture 講課。':item.basis)+'</p>';
  if(item.kind==='lecture'){
-  html+='<p class="reference-unavailable">L'+esc(item.sourceLesson)+' 講課文字稿尚未接入此頁。可先回聽下方原音檔；Notes 經文釋義是另一份教材。</p>'+referenceAudio(item.resources||[],item.sourceLesson);
+  html+='<p class="reference-unavailable">L'+esc(item.sourceLesson)+' 講課可開啟「文字＋原音」邊聽邊讀；Notes 經文釋義是另一份教材。</p>'+referenceAudio(item.resources||[],item.sourceLesson);
  }else if(!sections.length)html+=notesSources();
  for(const [i,s]of sections.entries()){
   html+='<details class="notes-excerpt" '+(i===0?'open':'')+'><summary><span class="notes-lesson">'+(s.sourceLesson===LESSON.number?'本課':'來源課次')+' L'+esc(s.sourceLesson)+'</span> '+esc(s.zh.title)+'<small lang="en">'+esc(s.en.title)+'</small></summary>'+notesExcerpt(s)+'</details>';
  }
  if(sections.length){
   html+='<p class="small">原文節錄；完整上下文、表格與註腳請見原講義。各語言頁碼依原檔標示。</p>';
-  for(const sourceLesson of new Set(sections.map(s=>s.sourceLesson))){
-   const rs=sourceLesson===LESSON.number?LESSON.resources:sourceLesson===Math.max(0,LESSON.number-1)?LESSON.previousResources:[];
-   html+=referenceAudio((rs||[]).filter(r=>r.kind==='經文釋義音檔'),sourceLesson);
-  }
+  html+=notesAudioHTML(new Set(sections.map(s=>s.sourceLesson)));
+
  }
  return html+'<button type="button" class="btn notes-close">收合參考</button>';
 }
@@ -176,7 +205,7 @@ function questionHTML(q){
  return '<article class="question" id="q-'+esc(q.id)+'">'+head+'<div class="question-layout">'+prompt+notesPanel(q.id)+answers+'</div></article>';
 }
 function dayHTML(d){if(READ_ONLY)return '<div class="dayhead"><h2>第'+['一','二','三','四','五','六'][d.id-1]+'天 · Day '+d.id+'</h2></div><section class="reading'+(stacked?' stacked':'')+'"><div class="parallel"><div class="lang" lang="zh-Hant"><h3>'+esc(d.zh)+'</h3><p>'+esc(d.summaryZh)+'</p></div><div class="lang" lang="en"><h3>'+esc(d.en)+'</h3><p>'+esc(d.summaryEn)+'</p></div></div>'+((d.refs||[]).length?d.refs.map(refHTML).join(''):reviewResources(d))+'</section>'+(LESSON.number===0?notesPanel('__intro'):'')+d.questions.map(questionHTML).join('');return '<div class="dayhead"><h2>第'+['一','二','三','四','五','六'][d.id-1]+'天 <span class="small">Day '+d.id+'</span></h2><p class="mobilehint">小螢幕也可用「改為上下對照」。</p></div><section class="reading'+(stacked?' stacked':'')+'"><div class="parallel"><div class="lang"><span class="langlabel">今天的研讀</span><h3>'+esc(d.zh)+'</h3><p>'+esc(d.summaryZh)+'</p></div><div class="lang" lang="en"><span class="langlabel">TODAY’S STUDY</span><h3>'+esc(d.en)+'</h3><p>'+esc(d.summaryEn)+'</p></div></div>'+(d.refs.length?'<div class="referencebar"><p class="small">點經文出處即可在此頁展開中英對照，答案欄仍留在下方。</p>'+d.refs.map(refHTML).join('')+'</div>':reviewResources(d))+'</section>'+(LESSON.number===0?notesPanel('__intro'):'')+d.questions.map(questionHTML).join('')+'<section class="journaling"><h3>今天想帶走的一句話</h3><p class="small">我的領受、禱告，或想在小組提出的問題。</p><textarea data-note="'+d.id+'" aria-label="第'+d.id+'天的領受與禱告" maxlength="30000" placeholder="記下一點你今天想繼續思想的事…">'+esc(state.notes[d.id]||'')+'</textarea>'+saveBar('n:'+d.id)+'</section>';}
-function render(){renderCourseHeader();nav();const d=LESSON.days.find(d=>d.id===state.day);$('#content').innerHTML='<div class="savehelp '+(!READ_ONLY&&IS_CLOUD?'savehelp-routine':'')+'">'+(READ_ONLY?'這是登入與讀取的唯讀驗證版；筆記保存尚未開放。原版筆記不受影響。':IS_CLOUD?'輸入先留草稿；按「儲存答案」，顯示「已存到雲端」才完成保存。':'這是本機備份版：答案保存在此瀏覽器。若需跨裝置保存，請使用信件中的私人線上工具。')+'</div>'+(reviewMode?'<div class="dayhead"><h2>'+esc(LESSON.title)+'・本課回顧</h2><p class="small">一起看看這六天讀到的、寫下的。</p><button id="print" class="btn">列印／存成 PDF</button></div>'+LESSON.days.map(dayHTML).join(''):dayHTML(d)+'<div class="daynav"><button id="prev" class="btn" '+(d.id===1?'disabled':'')+'>前一天</button><button id="dayTop" class="btn">回到天數</button><button id="next" class="btn primary">'+(d.id===LESSON.days[LESSON.days.length-1].id?'本課回顧':'下一天')+'</button></div>');document.querySelectorAll('[data-answer]').forEach(el=>el.addEventListener('input',()=>{state.answers[el.dataset.answer]=el.value;$('#count-'+el.dataset.answer).textContent=el.value.length+' 字';change('a:'+el.dataset.answer,el.value);}));document.querySelectorAll('[data-complete]').forEach(el=>el.addEventListener('change',()=>{state.completed[el.dataset.complete]=el.checked;change('c:'+el.dataset.complete,el.checked);updateProgress();}));document.querySelectorAll('[data-note]').forEach(el=>el.addEventListener('input',()=>{state.notes[el.dataset.note]=el.value;change('n:'+el.dataset.note,el.value);}));if($('#prev'))$('#prev').onclick=()=>go(state.day-1);if($('#next'))$('#next').onclick=()=>state.day===LESSON.days[LESSON.days.length-1].id?review():go(state.day+1);if($('#dayTop'))$('#dayTop').onclick=()=>{$('#days').scrollIntoView?.({block:'start',behavior:'smooth'});document.querySelector('.daybtn[aria-current="true"]')?.focus?.({preventScroll:true});};if($('#print'))$('#print').onclick=()=>{document.querySelectorAll('textarea').forEach(t=>{t.style.height=t.scrollHeight+'px'});window.print();};document.querySelectorAll('[data-save]').forEach(el=>el.onclick=()=>saveScope(el.dataset.save));updateSaveUI();updateProgress();}
+function render(){stopNotesAudio();renderCourseHeader();nav();const d=LESSON.days.find(d=>d.id===state.day);$('#content').innerHTML='<div class="savehelp '+(!READ_ONLY&&IS_CLOUD?'savehelp-routine':'')+'">'+(READ_ONLY?'這是登入與讀取的唯讀驗證版；筆記保存尚未開放。原版筆記不受影響。':IS_CLOUD?'輸入先留草稿；按「儲存答案」，顯示「已存到雲端」才完成保存。':'這是本機備份版：答案保存在此瀏覽器。若需跨裝置保存，請使用信件中的私人線上工具。')+'</div>'+(reviewMode?'<div class="dayhead"><h2>'+esc(LESSON.title)+'・本課回顧</h2><p class="small">一起看看這六天讀到的、寫下的。</p><button id="print" class="btn">列印／存成 PDF</button></div>'+LESSON.days.map(dayHTML).join(''):dayHTML(d)+'<div class="daynav"><button id="prev" class="btn" '+(d.id===1?'disabled':'')+'>前一天</button><button id="dayTop" class="btn">回到天數</button><button id="next" class="btn primary">'+(d.id===LESSON.days[LESSON.days.length-1].id?'本課回顧':'下一天')+'</button></div>');document.querySelectorAll('[data-answer]').forEach(el=>el.addEventListener('input',()=>{state.answers[el.dataset.answer]=el.value;$('#count-'+el.dataset.answer).textContent=el.value.length+' 字';change('a:'+el.dataset.answer,el.value);}));document.querySelectorAll('[data-complete]').forEach(el=>el.addEventListener('change',()=>{state.completed[el.dataset.complete]=el.checked;change('c:'+el.dataset.complete,el.checked);updateProgress();}));document.querySelectorAll('[data-note]').forEach(el=>el.addEventListener('input',()=>{state.notes[el.dataset.note]=el.value;change('n:'+el.dataset.note,el.value);}));if($('#prev'))$('#prev').onclick=()=>go(state.day-1);if($('#next'))$('#next').onclick=()=>state.day===LESSON.days[LESSON.days.length-1].id?review():go(state.day+1);if($('#dayTop'))$('#dayTop').onclick=()=>{$('#days').scrollIntoView?.({block:'start',behavior:'smooth'});document.querySelector('.daybtn[aria-current="true"]')?.focus?.({preventScroll:true});};if($('#print'))$('#print').onclick=()=>{document.querySelectorAll('textarea').forEach(t=>{t.style.height=t.scrollHeight+'px'});window.print();};document.querySelectorAll('[data-save]').forEach(el=>el.onclick=()=>saveScope(el.dataset.save));updateSaveUI();updateProgress();}
 function scopeKeys(scope){if(scope.startsWith('n:'))return [scope];const q=allQ.find(q=>'q:'+q.id===scope);return q?[...q.parts.map(p=>'a:'+p.id),'c:'+q.id]:[];}
 function saveBar(scope){return '<div class="savebar"><button type="button" class="btn primary" data-save="'+scope+'">'+(scope.startsWith('n:')?'儲存這段筆記':'儲存答案')+'</button><span class="save-label" role="status" aria-live="polite" data-save-label="'+scope+'"></span></div>';}
 function updateSaveUI(){if($('#courseSelect'))$('#courseSelect').disabled=saving||loading;document.querySelectorAll('[data-save]').forEach(el=>{el.disabled=saving||loading;});document.querySelectorAll('[data-save-label]').forEach(el=>{const scope=el.dataset.saveLabel,keys=scopeKeys(scope),hasDraft=keys.some(k=>Object.prototype.hasOwnProperty.call(pending,k));el.classList.toggle('unsaved',hasDraft);el.textContent=scopeErrors[scope]||(keys.some(k=>conflicts[k])?'有兩份不同內容，按儲存答案比較':hasDraft?'草稿尚未存到雲端':IS_CLOUD?(scopeTimes[scope]?'已存到雲端 · '+scopeTimes[scope]:ready?'已讀取雲端答案':'尚未連接 Google，可先寫草稿'):'已保存在此瀏覽器');});}
@@ -256,8 +285,17 @@ globalEvent(document,'scroll',e=>{if(e.target.classList?.contains('notes-body'))
 globalEvent(window,'resize',()=>document.querySelectorAll('.notes-panel[open] .notes-excerpt[open]').forEach(updateNotesPairNav));
 globalEvent(document,'toggle',e=>{if(e.target.classList?.contains('notes-excerpt')&&e.target.open)updateNotesPairNav(e.target);},true);
 
+globalEvent(document,'click',e=>{
+ const start=e.target.closest('[data-notes-audio-lesson]');if(start)openNotesAudio(start);
+ if(e.target.closest('.notes-audio-close'))stopNotesAudio(true);
+ if(e.target.closest('.notes-audio-retry')&&notesAudio)openNotesAudio(notesAudio.button);
+ const expand=e.target.closest('.notes-audio-expand');if(expand){const player=expand.closest('.notes-audio-player'),on=player.classList.toggle('expanded');expand.setAttribute('aria-expanded',String(on));expand.textContent=on?'縮小播放器':'放大播放器';}
+});
+globalEvent(document,'toggle',e=>{if(notesAudio&&!e.target.open&&e.target.contains?.(notesAudio.slot))stopNotesAudio();},true);
+globalEvent(window,'pagehide',()=>stopNotesAudio());
+
 // Default the overview to compact on phones without changing answer or draft state.
 const overview=$('#lessonOverview');if(overview)overview.open=!window.matchMedia?.('(max-width:900px)').matches;
-window.BSFStudy={async open(c,preview,options={}){installGlobalEvents();if(saving)throw Error('正在保存，請稍後再切換課次');if(LESSON.id===c.id&&!READ_ONLY&&!options.readOnly&&IS_CLOUD===!preview){loading=false;LESSON.scriptureReadings=c.scriptureReadings;LESSON.notesReferences=c.notesReferences;COURSE_META=options.catalog||COURSE_META;render();if(IS_CLOUD)await refreshCloud(options.initialStudyState);return;}if(KEY&&!READ_ONLY&&!localSave())throw Error('無法保留此課草稿，請先備份再切課');engineGeneration++;saving=false;loading=false;READ_ONLY=options.readOnly===true;IS_CLOUD=!preview;LESSON=c;COURSE_META=options.catalog||[c];LOCAL_COURSES={[c.id]:c};SCRIPTURE_ANCHORS=c.scriptureAnchors||{};await init(options.initialStudyState);},isBusy(){return saving||loading;},setNavigationLoading(value,message){loading=value;updateSaveUI();if(message){status(message,true);if($('#courseSelect'))$('#courseSelect').value=LESSON.id;}},close(){removeGlobalEvents();if(!READ_ONLY&&KEY)localSave();engineGeneration++;saving=false;loading=false;LESSON={id:'',days:[]};LOCAL_COURSES={};COURSE_META=[];SCRIPTURE_ANCHORS={};allQ=[];ids=new Set();state={day:1,answers:{},completed:{},notes:{}};pending={};base={};baseVersions={};verifiedWrites=false;KEY='';},backup,clearDraft(){if(KEY)localStorage.removeItem(KEY);pending={};base={};baseVersions={};},hasDraft(){return Object.keys(pending).length>0;}};
+window.BSFStudy={async open(c,preview,options={}){installGlobalEvents();if(saving)throw Error('正在保存，請稍後再切換課次');if(LESSON.id===c.id&&!READ_ONLY&&!options.readOnly&&IS_CLOUD===!preview){loading=false;LESSON.scriptureReadings=c.scriptureReadings;LESSON.notesReferences=c.notesReferences;COURSE_META=options.catalog||COURSE_META;render();if(IS_CLOUD)await refreshCloud(options.initialStudyState);return;}if(KEY&&!READ_ONLY&&!localSave())throw Error('無法保留此課草稿，請先備份再切課');engineGeneration++;saving=false;loading=false;READ_ONLY=options.readOnly===true;IS_CLOUD=!preview;LESSON=c;COURSE_META=options.catalog||[c];LOCAL_COURSES={[c.id]:c};SCRIPTURE_ANCHORS=c.scriptureAnchors||{};await init(options.initialStudyState);},stopAudio:stopNotesAudio,isBusy(){return saving||loading;},setNavigationLoading(value,message){loading=value;updateSaveUI();if(message){status(message,true);if($('#courseSelect'))$('#courseSelect').value=LESSON.id;}},close(){stopNotesAudio();removeGlobalEvents();if(!READ_ONLY&&KEY)localSave();engineGeneration++;saving=false;loading=false;LESSON={id:'',days:[]};LOCAL_COURSES={};COURSE_META=[];SCRIPTURE_ANCHORS={};allQ=[];ids=new Set();state={day:1,answers:{},completed:{},notes:{}};pending={};base={};baseVersions={};verifiedWrites=false;KEY='';},backup,clearDraft(){if(KEY)localStorage.removeItem(KEY);pending={};base={};baseVersions={};},hasDraft(){return Object.keys(pending).length>0;}};
 
 })();
