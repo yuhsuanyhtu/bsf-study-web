@@ -72,7 +72,7 @@ function openNotesAudio(button){
  stopNotesAudio();window.BSFLectureReader?.stopPlayback();
  notesAudio={slot,button};
  slot.innerHTML='<div class="notes-audio-player"><div class="notes-audio-controls"><strong>L'+lesson+' · '+esc(lang)+' 原音</strong><button type="button" class="btn notes-audio-close">關閉原音</button><button type="button" class="btn notes-audio-expand" aria-expanded="false">放大播放器</button><button type="button" class="btn notes-audio-retry">重開播放器</button></div><div class="notes-audio-frame"></div><p class="small">請按播放器內的播放／暫停鍵。'+
- '<a class="notes-audio-original" href="'+esc(resource.url)+'" target="_blank" rel="noopener noreferrer">音檔・'+esc(lang)+'・L'+lesson+'・原始經文釋義（另開）</a></p><details class="notes-audio-help"><summary>無法播放或出現 Google 登入？</summary><p>放大播放器，完成 Google 的必要 Cookie 提示。若仍無法存取，先開上方原始音檔，再回來按「重開播放器」。手機也可用原始音檔在 Google Drive 播放；這裡的文字與草稿會保留。</p></details></div>';
+ '<a class="notes-audio-original" href="'+esc(resource.url)+'" target="_blank" rel="noopener noreferrer">音檔・'+esc(lang)+'・L'+lesson+'・原始經文釋義（另開）</a></p><details class="notes-audio-help"><summary>無法播放或出現 Google 登入？</summary><p>放大播放器，完成 Google 的必要 Cookie 提示。若仍無法存取，可另開上方原始音檔。iPhone 可在 Google Drive 播放後回來讀文字；暫停或關閉請回原播放器操作。文字與草稿會保留。</p></details></div>';
  const frame=document.createElement('iframe');frame.title='L'+lesson+' '+lang+' Notes 經文釋義原音';frame.src=resource.url.replace(/\/view(?:[?#].*)?$/,'/preview');frame.referrerPolicy='no-referrer';frame.allow='encrypted-media';
  slot.querySelector('.notes-audio-frame').append(frame);
  slot.querySelector('.notes-audio-original').onclick=()=>stopNotesAudio();
@@ -151,12 +151,12 @@ function notesHTML(questionId,afterRetry=false){
  if(item.kind==='lecture'){
   html+='<p class="reference-unavailable">L'+esc(item.sourceLesson)+' 講課可開啟「文字＋原音」邊聽邊讀；Notes 經文釋義是另一份教材。</p>'+referenceAudio(item.resources||[],item.sourceLesson);
  }else if(!sections.length)html+=notesSources();
+ if(sections.length)html+=notesAudioHTML(new Set(sections.map(s=>s.sourceLesson)));
  for(const [i,s]of sections.entries()){
   html+='<details class="notes-excerpt" '+(i===0?'open':'')+'><summary><span class="notes-lesson">'+(s.sourceLesson===LESSON.number?'本課':'來源課次')+' L'+esc(s.sourceLesson)+'</span> '+esc(s.zh.title)+'<small lang="en">'+esc(s.en.title)+'</small></summary>'+notesExcerpt(s)+'</details>';
  }
  if(sections.length){
   html+='<p class="small">原文節錄；完整上下文、表格與註腳請見原講義。各語言頁碼依原檔標示。</p>';
-  html+=notesAudioHTML(new Set(sections.map(s=>s.sourceLesson)));
 
  }
  return html+'<button type="button" class="btn notes-close">收合參考</button>';

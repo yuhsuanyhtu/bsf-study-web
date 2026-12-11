@@ -189,7 +189,7 @@ export function mountLectureReader(root, {
     actions.append(sourceLink(value.sourceId));
     playerArea.append(actions);
     if (previewEnabled) {
-      const hint = make('p', '開啟後請按播放。若畫面要求 Cookie 或 Google 登入，請放大完成提示；也可先另開原音，再回來重開播放器。');
+      const hint = make('p', '開啟後請按播放。無法播放時可另開原音，播放後回來讀文字；暫停請回原播放器操作。Google 登入提示可放大處理。');
       hint.className = 'small';
       playerArea.append(hint);
     }
