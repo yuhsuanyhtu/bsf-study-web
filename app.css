@@ -3,3 +3,19 @@
 /* Small-screen identity and course cards. */
 #identity{min-width:0;overflow-wrap:anywhere}.course-card,.lesson-card{min-width:0}dialog{max-height:calc(var(--visible-height,100dvh) - 32px);overflow:auto}
 @media(max-width:650px){#appTop{padding:6px 10px;gap:8px}#brand{font-size:18px;letter-spacing:0}#identity{font-size:11px;line-height:1.3;text-align:right}#signOut{min-height:44px;font-size:16px;flex-shrink:0;padding:6px 10px}.study-back{margin:8px auto 0;padding:0 10px}.study-back button{min-height:44px;font-size:16px;padding:7px 12px}.welcome{padding:22px 16px}.continue{padding:20px}.continue h2{font-size:24px}#logoutDialog{padding:18px;width:calc(100% - 20px)}#logoutDialog .secondary{display:block;width:100%;margin:8px 0;min-height:44px}}
+
+/* A focused sign-in screen; recovery and Google controls keep their original IDs. */
+.welcome{max-width:500px;padding:30px;margin:24px auto;border-radius:18px}
+.welcome h1{font-size:28px;line-height:1.4;margin:6px 0 14px;letter-spacing:0}
+.welcome .eyebrow{margin:0;font-size:14px}
+#welcomeDescription{font-size:17px;line-height:1.65;margin:0 0 22px}
+.signin-panel{border-top:1px solid var(--line);padding-top:22px}
+#googleSignIn{min-height:44px;max-width:100%}
+#loginHelp{font-size:16px;line-height:1.6;color:var(--muted);margin:12px 0 0;overflow-wrap:anywhere}
+.signin-panel .secondary{margin-top:8px;min-height:44px}
+.login-private{font-size:14px;line-height:1.6;margin:20px 0 6px;color:var(--muted)}
+.login-guide{border:0;border-top:1px solid var(--line);margin-top:16px;padding-top:4px}
+.login-guide summary{min-height:44px;padding:10px 0;cursor:pointer;font-size:16px;color:var(--ink)}
+.login-guide p{font-size:16px;line-height:1.65;color:var(--muted)}
+.login-guide summary:focus-visible{outline:3px solid #69a7da;outline-offset:3px}
+@media(max-width:650px){#portal:has(.welcome:not([hidden])){padding:16px 12px 32px}.welcome{margin:4px auto;padding:22px 18px}.welcome h1{font-size:25px}#welcomeDescription{font-size:16px;margin-bottom:18px}.signin-panel{padding-top:18px}}

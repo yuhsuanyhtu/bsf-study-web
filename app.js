@@ -3,7 +3,7 @@ import {api,request,setCredential,clearCredential,signOut,setSessionRestorer,res
 import {indexedDeviceStore,createDeviceManager} from './device-auth.js?v=5461e1ed7f20';
 import {installInputViewport} from './input-viewport.js?v=bfb355f4af94';
 const $=s=>document.querySelector(s),config=window.BSF_CONFIG||{};
-if(config.notesEnabled)$('#welcomeDescription').textContent='中英文一起讀，逐題寫下領受。按「儲存答案」才會存入 Google；尚未保存的草稿留在這台裝置。';
+if(config.notesEnabled)$('#welcomeDescription').textContent='對照中英文讀經，逐題記下你的想法與領受。';
 let preview=false,lesson,courses=[],features={},epoch=0,expiryTimer,changing=false,signInAttempt=0,googleLoading,restoreReading=false;
 let lectureDialog,lectureReader,lectureOpener;
 function closeLecture(clearRoute=true){
