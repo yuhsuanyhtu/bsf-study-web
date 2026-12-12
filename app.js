@@ -1,3 +1,4 @@
+import {weeklyCourse,requestedCourse} from './course-schedule.js?v=8b15fed0735a';
 import {mountLectureReader,parseLectureRoute,lectureRoute} from './lecture-reader.js?v=8ba4bdc6d988';
 import {api,request,setCredential,clearCredential,signOut,setSessionRestorer,restoreSession,credentialExpiry,setAuthFailureHandler} from './transport.js?v=aa8f9b8269a9';
 import {indexedDeviceStore,createDeviceManager} from './device-auth.js?v=5461e1ed7f20';
@@ -6,6 +7,7 @@ const $=s=>document.querySelector(s),config=window.BSF_CONFIG||{};
 if(config.notesEnabled)$('#welcomeDescription').textContent='對照中英文讀經，逐題記下你的想法與領受。';
 let preview=false,lesson,courses=[],features={},epoch=0,expiryTimer,changing=false,signInAttempt=0,googleLoading,restoreReading=false;
 let lectureDialog,lectureReader,lectureOpener;
+let weekly={course:null,reason:'no-upcoming'},entryOpened=false,restoreLessonId='';
 function closeLecture(clearRoute=true){
  const hadReader=!!lectureReader;lectureReader?.destroy();lectureReader=null;window.BSFLectureReader=null;lectureDialog?.close();lectureDialog?.remove();lectureDialog=null;
  if(clearRoute&&hadReader&&parseLectureRoute(location.hash))history.replaceState(null,'',location.pathname+location.search);
@@ -32,7 +34,7 @@ function enableAutomatic(){automaticPause='';try{localStorage.removeItem(AUTO_PA
 function cancelGooglePrompt(){try{window.google?.accounts.id.cancel();}catch{}}
 const devices=createDeviceManager({store:indexedDeviceStore(config.googleClientId+'|'+config.bridgeUrl),request,clientId:config.googleClientId});
 const show=(view)=>{for(const name of ['loginView','coursesView'])$('#'+name).hidden=name!==view;$('#portal').hidden=false;$('#studyView').hidden=true;};
-function reset(){closeLecture(false);cancelGooglePrompt();document.querySelector('#logoutDialog')?.remove();epoch++;clearTimeout(expiryTimer);setSessionRestorer(null);clearCredential();window.BSFStudy?.close();lesson=null;courses=[];features={};changing=false;preview=false;$('#studyView').replaceChildren();$('#lessonCards').replaceChildren();$('#signOut').hidden=true;$('#identity').textContent='私人研經筆記';$('#portalStatus').textContent='';show('loginView');document.title='BSF 私人研經筆記';}
+function reset(){closeLecture(false);cancelGooglePrompt();document.querySelector('#logoutDialog')?.remove();epoch++;clearTimeout(expiryTimer);setSessionRestorer(null);clearCredential();window.BSFStudy?.close();lesson=null;courses=[];features={};entryOpened=false;changing=false;preview=false;$('#studyView').replaceChildren();$('#lessonCards').replaceChildren();$('#signOut').hidden=true;$('#identity').textContent='私人研經筆記';$('#portalStatus').textContent='';show('loginView');document.title='BSF 私人研經筆記';}
 $('#brand').onclick=e=>{e.preventDefault();if(lesson)showCourses();else show('loginView');};
 async function logout(){
  pauseAutomatic('signed-out');signInAttempt++;setSessionRestorer(null);devices.cancel();const remote=signOut();
@@ -61,7 +63,12 @@ function showCourses(){
   for(const [tag,text] of [['span','L'+String(c.number).padStart(2,'0')+' · 2026–2027'],['h3',c.topic],['small',c.topicEn],['small',c.meeting||'日期待確認'],['small',material],['small',c.audioMissing||'']]){const el=document.createElement(tag);el.textContent=text;button.append(el);}
   button.onclick=()=>openStudy(c.id);$('#lessonCards').append(button);
  }
- $('#resumeTitle').textContent=lesson.title;$('#resumeTopic').textContent=lesson.topic+' · '+lesson.topicEn;$('#resumeLabel').textContent='L'+String(lesson.number).padStart(2,'0')+' · '+(lesson.meeting||'日期待確認');
+ const target=weekly.course;
+ $('#resumeTitle').textContent=target?.title||'選擇研讀課次';$('#resumeTopic').textContent=target?target.topic+' · '+target.topicEn:'依自己的進度，選一課開始。';
+ $('#resumeLabel').textContent=target?'L'+String(target.number).padStart(2,'0')+' · 下次討論 '+target.meeting+(weekly.reason==='unavailable'?' · 教材尚未開放':''):weekly.reason==='ambiguous'?'同一討論日期有多個課次，請先選課。':'目前沒有已確認的下次討論日期，請自行選課。';
+ $('#continueStudy').textContent=weekly.reason==='scheduled'?'研讀第 '+target.number+' 課':'查看課次';
+ if(preview){$('#resumeTitle').textContent=lesson.title;$('#continueStudy').textContent='繼續研讀';}
+
 }
 async function openStudy(id=lesson?.id){
  if(changing||window.BSFStudy?.isBusy?.())return;
@@ -73,7 +80,7 @@ async function openStudy(id=lesson?.id){
   const needsShell=!$('#studyView').children.length;
   const [r,html]=await Promise.all([
    preview?null:api(features.openStudy===true?'openStudy':'openCourse',id),
-   needsShell?fetch('study-shell.html?v=1a1593c2d146').then(response=>{if(!response.ok)throw Error('課程介面未載入');return response.text();}):null
+   needsShell?fetch('study-shell.html?v=d55ce65472b1').then(response=>{if(!response.ok)throw Error('課程介面未載入');return response.text();}):null
   ]);
   if(start!==epoch)return;
   if(!preview){next=r.lessonData;if(next?.id!==id)throw Error('課程資料不符，請重試');}
@@ -86,12 +93,12 @@ async function openStudy(id=lesson?.id){
   $('#portal').hidden=true;$('#studyView').hidden=false;
   await window.BSFStudy.open(next,preview,{readOnly:!preview&&!config.notesEnabled,catalog:courses,initialStudyState:r?.studyState});if(start!==epoch)return;
   try{const pos=JSON.parse(localStorage.getItem('bsf-last-position')||'null');if(pos?.lesson===id)document.getElementById(pos.id)?.focus({preventScroll:false});}catch{}
-  lesson=next;$('#courseSelect').onchange=e=>openStudy(e.target.value);$('#portalStatus').textContent='';
+  lesson=next;$('#studyScheduleNotice').textContent=weekly.course?(weekly.course.id===id?'本週研讀':'本週進度 L'+weekly.course.number)+' · 下次討論 '+weekly.course.meeting:'討論日期待確認 · 可自行選課';$('#courseSelect').onchange=e=>openStudy(e.target.value);$('#portalStatus').textContent='';
   try{localStorage.setItem('bsf-last-lesson',lesson.id);}catch{}
  }catch(e){if(start!==epoch)return;$('#portalStatus').textContent=e.message||'尚未開啟課程，原草稿保留';window.BSFStudy?.setNavigationLoading?.(false,e.message);}
  finally{if(start===epoch){changing=false;window.BSFStudy?.setNavigationLoading?.(false);}}
 }
-$('#continueStudy').onclick=()=>openStudy();$('#openRomans').onclick=()=>{$('#lessonList').hidden=!$('#lessonList').hidden;};
+$('#continueStudy').onclick=()=>preview?openStudy():weekly.reason==='scheduled'?openStudy(weekly.course.id):($('#lessonList').hidden=false);$('#openRomans').onclick=()=>{$('#lessonList').hidden=!$('#lessonList').hidden;};
 window.bsfApi=(method,arg)=>api(method,arg);
 if(config.localPreview&&['localhost','127.0.0.1'].includes(location.hostname)){
  $('#previewEntry').hidden=false;
@@ -102,15 +109,27 @@ function scheduleRenewal(){
  clearTimeout(expiryTimer);expiryTimer=setTimeout(async()=>{try{await restoreSession(true);scheduleRenewal();}catch(e){handleRestoreError(e);}},Math.max(1000,credentialExpiry()-Date.now()-60000));
 }
 function handleRestoreError(e){
- if(e.code==='UNAUTHORIZED'){if(!courses.length&&!$('#googleSignIn').hidden)return;restoreReading=!$('#studyView').hidden;reset();prepareSignIn({automatic:true,message:'需要重新確認 Google 身分；原課程位置與草稿仍保留。'});}
+ if(e.code==='UNAUTHORIZED'){if(!courses.length&&!$('#googleSignIn').hidden)return;restoreReading=!$('#studyView').hidden;restoreLessonId=lesson?.id||'';reset();prepareSignIn({automatic:true,message:'需要重新確認 Google 身分；原課程位置與草稿仍保留。'});}
  else if(e.message!=='CANCELLED')$('#portalStatus').textContent='暫時無法恢復連線，已載入的題目與草稿仍保留。';
 }
 async function loadCourses(session,attempt=epoch){
  const r=config.catalogEnabled&&Array.isArray(session.courses)&&session.courses.length?session:await api(config.catalogEnabled?'listCourses':'openCourse',config.catalogEnabled?undefined:'romans-2026-2027-11');if(attempt!==epoch)return;
  features=r.features||{};
- if(config.catalogEnabled){if(!Array.isArray(r.courses)||!r.courses.length)throw Error('課程列表未取得，請重新連接。');courses=r.courses;let last;try{last=localStorage.getItem('bsf-last-lesson');}catch{}lesson=courses.find(c=>c.id===last&&c.available!==false)||courses.find(c=>c.id===r.defaultLessonId&&c.available!==false)||courses.find(c=>c.available!==false);if(!lesson)throw Error('尚無可用課程');}else{lesson=r.lessonData;courses=[lesson];}
+ if(config.catalogEnabled){if(!Array.isArray(r.courses)||!r.courses.length)throw Error('課程列表未取得，請重新連接。');courses=r.courses;}else courses=[r.lessonData];
+ weekly=weeklyCourse(courses);
+ const explicit=requestedCourse(courses,location),lectureTarget=parseLectureRoute(location.hash);
+ const restored=restoreReading&&courses.find(c=>c.id===restoreLessonId&&c.available!==false);
+ lesson=restored||explicit.course||(weekly.reason==='scheduled'?weekly.course:null)||courses.find(c=>c.available!==false)||courses[0];
+ if(!lesson)throw Error('尚無可用課程');
  preview=false;$('#identity').textContent=session.email;showCourses();retry.hidden=true;
- if(restoreReading){restoreReading=false;await openStudy();}
+ const shouldEnter=!entryOpened;entryOpened=true;
+ if(restoreReading){restoreReading=false;if(restored)await openStudy(restored.id);else $('#portalStatus').textContent='原課程暫時無法開啟，草稿保留，請選擇課次。';}
+ else if(shouldEnter&&!lectureTarget&&location.hash!=='#courses'){
+  if(explicit.explicit){if(explicit.course)await openStudy(explicit.course.id);else{$('#lessonList').hidden=false;$('#portalStatus').textContent='指定課次目前無法開啟，請從列表選擇。';}}
+  else if(weekly.reason==='scheduled')await openStudy(weekly.course.id);
+  else $('#lessonList').hidden=false;
+ }
+
  openLectureRoute();
 }
 async function acceptSession(session,attempt){
