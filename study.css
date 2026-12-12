@@ -100,3 +100,15 @@ dialog .dialogactions{position:sticky;bottom:-25px;padding:10px 0;background:whi
 
 /* Original Notes audio is opt-in. Keep recovery/close controls outside Google's frame. */
 .notes-audio{border:1px solid var(--line);border-radius:8px;margin:10px 0;background:#fff;padding:0 10px}.notes-audio>summary,.notes-audio-help>summary{cursor:pointer;min-height:44px;padding:10px 0;font-size:14px}.notes-audio-choices,.notes-audio-controls{display:flex;flex-wrap:wrap;align-items:center;gap:6px}.notes-audio-choices{padding-bottom:10px}.notes-audio-controls{position:sticky;top:0;z-index:3;background:#fff;padding:8px 0}.notes-audio-controls strong{font-size:13px;flex:1 1 130px}.notes-audio-slot:empty{display:none}.notes-audio-frame iframe{display:block;width:100%;height:220px;border:1px solid var(--line);border-radius:8px}.notes-audio-player.expanded iframe{height:65dvh;min-height:420px}.notes-audio-help{font-size:14px;line-height:1.6}.notes-audio .btn{min-height:44px}.notes-body:has(.notes-audio-player.expanded){max-height:80dvh}.notes-audio-original{display:inline-block;padding:8px 0;min-height:44px}.notes-audio:focus-within{scroll-margin-top:12px}@media print{.notes-audio{display:none}}
+
+/* Per-question reading folds never change answer state. */
+.qhead{flex-wrap:wrap;gap:8px 12px;scroll-margin-top:12px}
+.question-toggle{margin-left:auto;min-height:44px;min-width:72px;font-size:16px;padding:6px 12px;flex-shrink:0}
+.question-save-summary{display:none;flex-basis:100%;font-size:14px;line-height:1.5;overflow-wrap:anywhere}
+.question-folded .question-save-summary{display:block}
+.question-folded .qhead{border-bottom:0}
+.question-layout[hidden]{display:none!important}
+.question-collapse-footer{grid-column:1/-1;padding:4px 20px 16px;text-align:right}
+.question-collapse-bottom{min-height:44px;font-size:16px}
+@media(max-width:650px){.qhead{padding:12px}.qnum .small{display:none}.question-collapse-footer{padding:0 12px 12px}}
+@media print{.question-layout[hidden]{display:block!important}.question-toggle,.question-collapse-footer,.question-save-summary{display:none!important}}
