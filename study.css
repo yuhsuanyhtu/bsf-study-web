@@ -48,6 +48,7 @@ dialog .dialogactions{position:sticky;bottom:-25px;padding:10px 0;background:whi
 .coursepicker label,.coursepicker>.small{flex-basis:100%}
 .coursepicker select{flex:1;min-width:0;width:auto}
 .coursepicker>.study-back{margin:0;max-width:none;min-height:44px;padding:8px 12px;white-space:nowrap}
+#studyScheduleNotice{display:block;font-size:13px;line-height:1.4;color:var(--muted)}
 .lesson-overview>summary{min-height:44px;padding:8px 0;cursor:pointer}.day-short{display:none}
 @media(max-width:900px){
  .coursepicker{padding:0;border:0;background:transparent;margin:0 0 8px}
