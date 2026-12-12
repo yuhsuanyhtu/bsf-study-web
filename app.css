@@ -19,3 +19,11 @@
 .login-guide p{font-size:16px;line-height:1.65;color:var(--muted)}
 .login-guide summary:focus-visible{outline:3px solid #69a7da;outline-offset:3px}
 @media(max-width:650px){#portal:has(.welcome:not([hidden])){padding:16px 12px 32px}.welcome{margin:4px auto;padding:22px 18px}.welcome h1{font-size:25px}#welcomeDescription{font-size:16px;margin-bottom:18px}.signin-panel{padding-top:18px}}
+
+.year-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:14px}
+#studyYears{display:contents}
+.year-grid .course-card{width:100%;min-width:0;padding:18px;transition:border-color .2s}
+.year-grid .course-card:hover,.course-card[aria-expanded="true"]{border-color:var(--green);background:var(--mint)}
+.year-grid .course-card h2{font-size:23px}
+#listTitle{scroll-margin-top:70px}
+@media(max-width:610px){.year-grid{gap:8px}.year-grid .course-card{padding:10px 14px;display:grid;grid-template-columns:1fr auto;gap:3px}.year-grid .course-card h2{font-size:19px;margin:0;grid-row:2}.year-grid .course-card b{grid-column:2;grid-row:1/4;align-self:center;margin:0;font-size:14px}.year-grid .course-card p{grid-row:3;font-size:13px}}

@@ -1,4 +1,4 @@
-import {weeklyCourse,requestedCourse} from './course-schedule.js?v=8b15fed0735a';
+import {weeklyCourse,requestedCourse} from './course-schedule.js?v=c75dc9d9adf0';
 import {mountLectureReader,parseLectureRoute,lectureRoute} from './lecture-reader.js?v=8ba4bdc6d988';
 import {api,request,setCredential,clearCredential,signOut,setSessionRestorer,restoreSession,credentialExpiry,setAuthFailureHandler} from './transport.js?v=aa8f9b8269a9';
 import {indexedDeviceStore,createDeviceManager} from './device-auth.js?v=5461e1ed7f20';
@@ -34,7 +34,7 @@ function enableAutomatic(){automaticPause='';try{localStorage.removeItem(AUTO_PA
 function cancelGooglePrompt(){try{window.google?.accounts.id.cancel();}catch{}}
 const devices=createDeviceManager({store:indexedDeviceStore(config.googleClientId+'|'+config.bridgeUrl),request,clientId:config.googleClientId});
 const show=(view)=>{for(const name of ['loginView','coursesView'])$('#'+name).hidden=name!==view;$('#portal').hidden=false;$('#studyView').hidden=true;};
-function reset(){closeLecture(false);cancelGooglePrompt();document.querySelector('#logoutDialog')?.remove();epoch++;clearTimeout(expiryTimer);setSessionRestorer(null);clearCredential();window.BSFStudy?.close();lesson=null;courses=[];features={};entryOpened=false;changing=false;preview=false;$('#studyView').replaceChildren();$('#lessonCards').replaceChildren();$('#signOut').hidden=true;$('#identity').textContent='私人研經筆記';$('#portalStatus').textContent='';show('loginView');document.title='BSF 私人研經筆記';}
+function reset(){closeLecture(false);cancelGooglePrompt();document.querySelector('#logoutDialog')?.remove();epoch++;clearTimeout(expiryTimer);setSessionRestorer(null);clearCredential();window.BSFStudy?.close();lesson=null;courses=[];features={};entryOpened=false;changing=false;preview=false;$('#studyView').replaceChildren();$('#lessonCards').replaceChildren();$('#studyYears').replaceChildren();$('#signOut').hidden=true;$('#identity').textContent='私人研經筆記';$('#portalStatus').textContent='';show('loginView');document.title='BSF 私人研經筆記';}
 $('#brand').onclick=e=>{e.preventDefault();if(lesson)showCourses();else show('loginView');};
 async function logout(){
  pauseAutomatic('signed-out');signInAttempt++;setSessionRestorer(null);devices.cancel();const remote=signOut();
@@ -57,12 +57,38 @@ $('#signOut').onclick=()=>{
 function showCourses(){
  closeLecture();window.BSFStudy?.stopAudio?.();
  $('#signOut').hidden=false;show('coursesView');$('#lessonCards').replaceChildren();
- for(const c of courses){
+ const years=new Map();
+ for(const c of courses)if(c.series&&!years.has(c.series))years.set(c.series,c);
+ const buttons=new Map([['',$('#openRomans')]]);
+ $('#studyYears').replaceChildren();
+ for(const [key,meta] of years){
+  const b=document.createElement('button');b.className='course-card';b.type='button';
+  for(const [tag,val] of [['span',meta.year],['h2',meta.seriesZh],['p',meta.seriesEn],['b','查看課次 ›']]){
+   const e=document.createElement(tag);e.textContent=val;b.append(e);
+  }
+  $('#studyYears').append(b);buttons.set(key,b);
+ }
+ $('#lessonList').hidden=true;
+ let showing=lesson?.series||'';
+ function showYear(key,focus){
+  const selected=years.get(key);
+  showing=key;
+  $('#listTitle').textContent=(selected?selected.seriesZh+' '+selected.year:'羅馬書 2026–2027')+' · 選擇課次';
+  $('#lessonCards').replaceChildren();
+  for(const [k,b] of buttons)b.setAttribute('aria-expanded',String(k===key&&!$('#lessonList').hidden));
+  for(const c of courses.filter(row=>(row.series||'')===key)){
   const button=document.createElement('button');button.className='lesson-card';button.disabled=c.available===false;
   const material=c.materials?(c.materials.zh?'中文 ✓':'缺中文')+' · '+(c.materials.en?'English ✓':'缺英文'):'中英文教材';
-  for(const [tag,text] of [['span','L'+String(c.number).padStart(2,'0')+' · 2026–2027'],['h3',c.topic],['small',c.topicEn],['small',c.meeting||'日期待確認'],['small',material],['small',c.audioMissing||'']]){const el=document.createElement(tag);el.textContent=text;button.append(el);}
+  for(const [tag,text] of [['span','L'+String(c.number).padStart(2,'0')+' · '+(c.year||'2026–2027')],['h3',c.topic],['small',c.topicEn],['small',c.series?(c.number?c.questionCount+' 題 / Questions':'導論與補充教材 / Introduction'):c.meeting||'日期待確認'],['small',material],['small',c.audioMissing||'']]){const el=document.createElement(tag);el.textContent=text;button.append(el);}
   button.onclick=()=>openStudy(c.id);$('#lessonCards').append(button);
  }
+  if(focus)$('#listTitle').scrollIntoView?.({block:'start'});
+ }
+ for(const [key,b] of buttons)b.onclick=()=>{
+  $('#lessonList').hidden=showing===key&&!$('#lessonList').hidden;
+  showYear(key,!$('#lessonList').hidden);
+ };
+ showYear(showing,false);
  const target=weekly.course;
  $('#resumeTitle').textContent=target?.title||'選擇研讀課次';$('#resumeTopic').textContent=target?target.topic+' · '+target.topicEn:'依自己的進度，選一課開始。';
  $('#resumeLabel').textContent=target?'L'+String(target.number).padStart(2,'0')+' · 下次討論 '+target.meeting+(weekly.reason==='unavailable'?' · 教材尚未開放':''):weekly.reason==='ambiguous'?'同一討論日期有多個課次，請先選課。':'目前沒有已確認的下次討論日期，請自行選課。';
@@ -80,25 +106,25 @@ async function openStudy(id=lesson?.id){
   const needsShell=!$('#studyView').children.length;
   const [r,html]=await Promise.all([
    preview?null:api(features.openStudy===true?'openStudy':'openCourse',id),
-   needsShell?fetch('study-shell.html?v=d55ce65472b1').then(response=>{if(!response.ok)throw Error('課程介面未載入');return response.text();}):null
+   needsShell?fetch('study-shell.html?v=e0eb15a8178f').then(response=>{if(!response.ok)throw Error('課程介面未載入');return response.text();}):null
   ]);
   if(start!==epoch)return;
   if(!preview){next=r.lessonData;if(next?.id!==id)throw Error('課程資料不符，請重試');}
   if(needsShell){
    $('#studyView').innerHTML=html;
    const back=document.createElement('button');back.id='backCourses';back.className='btn study-back';back.textContent='我的課程';back.setAttribute('aria-label','回到我的課程');$('#courseSelect').before(back);
-   $('#studyEngine')?.remove();const script=document.createElement('script');script.id='studyEngine';script.src='study-core.js?v=dbbb4cab1607';await new Promise((resolve,reject)=>{script.onload=resolve;script.onerror=reject;document.body.append(script);});if(start!==epoch){window.BSFStudy?.close();return;}
+   $('#studyEngine')?.remove();const script=document.createElement('script');script.id='studyEngine';script.src='study-core.js?v=adca8db1c7a3';await new Promise((resolve,reject)=>{script.onload=resolve;script.onerror=reject;document.body.append(script);});if(start!==epoch){window.BSFStudy?.close();return;}
    $('#backCourses').onclick=()=>showCourses();
   }
   $('#portal').hidden=true;$('#studyView').hidden=false;
-  await window.BSFStudy.open(next,preview,{readOnly:!preview&&!config.notesEnabled,catalog:courses,initialStudyState:r?.studyState});if(start!==epoch)return;
+  await window.BSFStudy.open(next,preview,{readOnly:!preview&&!config.notesEnabled,catalog:courses.filter(c=>c.series===next.series),initialStudyState:r?.studyState});if(start!==epoch)return;
   try{const pos=JSON.parse(localStorage.getItem('bsf-last-position')||'null');if(pos?.lesson===id)document.getElementById(pos.id)?.focus({preventScroll:false});}catch{}
-  lesson=next;$('#studyScheduleNotice').textContent=weekly.course?(weekly.course.id===id?'本週研讀':'本週進度 L'+weekly.course.number)+' · 下次討論 '+weekly.course.meeting:'討論日期待確認 · 可自行選課';$('#courseSelect').onchange=e=>openStudy(e.target.value);$('#portalStatus').textContent='';
+  lesson=next;$('#studyScheduleNotice').textContent=next.series?next.seriesZh+' · '+next.year+' · '+next.seriesEn:weekly.course?(weekly.course.id===id?'本週研讀':'本週進度 L'+weekly.course.number)+' · 下次討論 '+weekly.course.meeting:'討論日期待確認 · 可自行選課';$('#courseSelect').onchange=e=>openStudy(e.target.value);$('#portalStatus').textContent='';
   try{localStorage.setItem('bsf-last-lesson',lesson.id);}catch{}
  }catch(e){if(start!==epoch)return;$('#portalStatus').textContent=e.message||'尚未開啟課程，原草稿保留';window.BSFStudy?.setNavigationLoading?.(false,e.message);}
  finally{if(start===epoch){changing=false;window.BSFStudy?.setNavigationLoading?.(false);}}
 }
-$('#continueStudy').onclick=()=>preview?openStudy():weekly.reason==='scheduled'?openStudy(weekly.course.id):($('#lessonList').hidden=false);$('#openRomans').onclick=()=>{$('#lessonList').hidden=!$('#lessonList').hidden;};
+$('#continueStudy').onclick=()=>preview?openStudy():weekly.reason==='scheduled'?openStudy(weekly.course.id):($('#lessonList').hidden=false);
 window.bsfApi=(method,arg)=>api(method,arg);
 if(config.localPreview&&['localhost','127.0.0.1'].includes(location.hostname)){
  $('#previewEntry').hidden=false;
